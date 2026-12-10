@@ -11,7 +11,7 @@ From: mambaorg/micromamba:1.5.10
 
 %post
     micromamba install -y -n base -f /tmp/environment.yaml
-    micromamba clean --all --yes
+    micromamba clean --all --force-pkgs-dirs --yes && rm -rf /opt/conda/pkgs
     chmod 755 /usr/local/bin/umiqc
     chmod -R a+rX /opt/capture-qc
 

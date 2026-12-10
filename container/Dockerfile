@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.title="capture-qc" \
 
 COPY --chown=$MAMBA_USER:$MAMBA_USER container/environment.yaml /tmp/environment.yaml
 RUN micromamba install -y -n base -f /tmp/environment.yaml && \
-    micromamba clean --all --yes
+    micromamba clean --all --force-pkgs-dirs --yes && rm -rf /opt/conda/pkgs
 
 USER root
 COPY workflow /opt/capture-qc/workflow
