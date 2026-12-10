@@ -73,7 +73,7 @@ hsmetrics:
 # used for the JVM heap (Java rules) and as a Snakemake resource.
 resources:
   default:     {threads: 1,  mem_mb: 4000}
-  index:       {threads: 8,  mem_mb: 70000}
+  index:       {threads: 1,  mem_mb: 70000}   # bwa-mem2/bwa index is single-threaded
   downsample:  {threads: 4,  mem_mb: 4000}
   fastq_to_bam: {threads: 2, mem_mb: 4000}
   align:       {threads: 16, mem_mb: 32000}
