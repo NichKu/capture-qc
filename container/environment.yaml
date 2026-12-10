@@ -6,7 +6,7 @@ dependencies:
   - python=3.12
   - snakemake-minimal=8.27.1
   - openpyxl
-  - fgbio=2.5.0
+  - fgbio=4.1.1
   - picard=3.3.0
   - samtools=1.21
   - bwa-mem2=2.2.1

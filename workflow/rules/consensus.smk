@@ -110,7 +110,7 @@ rule align_filter_consensus:
           | fgbio {params.jmem} --compression 0 FilterConsensusReads --input /dev/stdin --output /dev/stdout \
               --ref {input.ref} --min-reads {params.min_reads} --min-base-quality {params.minq} \
               --max-read-error-rate {params.max_read_err} --max-base-error-rate {params.max_base_err} \
-              --max-no-call-fraction {params.max_nocall} \
+              --max-no-calls {params.max_nocall} \
           | samtools sort -@ {threads} -m 1G -T {output.bam}.tmp --write-index -o {output.bam}##idx##{output.bai} -
         ) 2> {log}
         """
