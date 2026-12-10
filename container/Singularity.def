@@ -1,0 +1,27 @@
+# Build directly with Apptainer/Singularity (no Docker needed):
+#   apptainer build umiqc.sif container/Singularity.def      (run from the repo root)
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%files
+    container/environment.yaml /tmp/environment.yaml
+    workflow /opt/capture-qc/workflow
+    config /opt/capture-qc/config
+    bin/umiqc /usr/local/bin/umiqc
+
+%post
+    micromamba install -y -n base -f /tmp/environment.yaml
+    micromamba clean --all --yes
+    chmod 755 /usr/local/bin/umiqc
+    chmod -R a+rX /opt/capture-qc
+
+%environment
+    export PATH=/opt/conda/bin:$PATH
+    export LC_ALL=C.UTF-8 LANG=C.UTF-8
+    export XDG_CACHE_HOME=/tmp/.cache
+
+%runscript
+    exec umiqc "$@"
+
+%labels
+    Name capture-qc

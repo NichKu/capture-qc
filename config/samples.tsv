@@ -1,0 +1,2 @@
+sample	fastq_1	fastq_2
+CADENCE009F1_COAD	/path/to/CADENCE009F1_COAD_R1.fastq.gz	/path/to/CADENCE009F1_COAD_R2.fastq.gz

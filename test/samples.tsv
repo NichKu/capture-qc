@@ -1,0 +1,2 @@
+sample	fastq_1	fastq_2
+S1	data/S1_R1.fastq.gz	data/S1_R2.fastq.gz

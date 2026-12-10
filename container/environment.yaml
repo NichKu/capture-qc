@@ -1,0 +1,15 @@
+name: umiqc
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - snakemake-minimal>=8.20,<9
+  - openpyxl
+  - fgbio>=2.3
+  - picard>=3.1
+  - samtools>=1.20
+  - bwa-mem2=2.2.1
+  - bwa>=0.7.18
+  - pigz
+  - coreutils

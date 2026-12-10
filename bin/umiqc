@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# umiqc: thin wrapper around Snakemake for the capture-qc workflow.
+set -euo pipefail
+
+SELF_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [[ -f "$SELF_DIR/../workflow/Snakefile" ]]; then
+  WF_DIR="$(cd "$SELF_DIR/.." && pwd)"
+else
+  WF_DIR="/opt/capture-qc"
+fi
+
+usage() {
+  cat <<USAGE
+Usage: umiqc -c CONFIG [-j CORES] [-m MEM_GB] [-d WORKDIR] [-n] [-- extra snakemake args]
+
+  -c, --config FILE    config YAML (copy of config/config.yaml)
+  -j, --cores N        total CPU cores to use              (default: all available)
+  -m, --mem-gb N       total memory budget in GB           (default: unlimited)
+  -d, --workdir DIR    working directory for results/logs  (default: current dir)
+  -n, --dry-run        show what would run
+      --init DIR       copy the default config + sample sheet into DIR and exit
+  -h, --help           this help
+
+Per-rule threads/memory are set in the config ("resources:" section);
+--cores / --mem-gb cap the total that runs at the same time.
+USAGE
+}
+
+CONFIG=""; CORES="all"; MEM=""; WORKDIR="$PWD"; DRY=""; EXTRA=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -c|--config)  CONFIG="$2"; shift 2 ;;
+    -j|--cores)   CORES="$2"; shift 2 ;;
+    -m|--mem-gb)  MEM="$2"; shift 2 ;;
+    -d|--workdir) WORKDIR="$2"; shift 2 ;;
+    -n|--dry-run) DRY="-n"; shift ;;
+    --init)       mkdir -p "$2"; cp "$WF_DIR/config/config.yaml" "$WF_DIR/config/samples.tsv" "$2/";
+                  echo "Wrote $2/config.yaml and $2/samples.tsv"; exit 0 ;;
+    -h|--help)    usage; exit 0 ;;
+    --)           shift; EXTRA=("$@"); break ;;
+    *)            echo "Unknown option: $1" >&2; usage; exit 1 ;;
+  esac
+done
+[[ -n "$CONFIG" ]] || { usage; exit 1; }
+CONFIG="$(readlink -f "$CONFIG")"
+
+ARGS=(--snakefile "$WF_DIR/workflow/Snakefile" --configfile "$CONFIG" --directory "$WORKDIR"
+      --cores "$CORES" --rerun-incomplete --printshellcmds --keep-going)
+[[ -n "$MEM" ]] && ARGS+=(--resources "mem_mb=$((MEM * 1024))")
+[[ -n "$DRY" ]] && ARGS+=("$DRY")
+
+exec snakemake "${ARGS[@]}" "${EXTRA[@]}"

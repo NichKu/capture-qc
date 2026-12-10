@@ -1,0 +1,6 @@
+results/
+resources/
+.snakemake/
+*.sif
+__pycache__/
+test/work/

@@ -1,0 +1,84 @@
+# ---------------------------------------------------------------------------
+# capture-qc configuration
+# All paths may be absolute or relative to the Snakemake working directory.
+# ---------------------------------------------------------------------------
+
+# Sample sheet: tab-separated, columns: sample, fastq_1, fastq_2 [, probes_bed, targets_bed]
+# Per-sample BED columns are optional and override the defaults below
+# (useful when one run contains several panels).
+samples: config/samples.tsv
+
+# Output directory (relative to the working directory)
+outdir: results
+
+# Keep the final markdup / consensus BAMs (false = only metrics + report are kept)
+keep_bams: false
+
+# Reference genome (FASTA, plain or bgzipped). The pipeline builds the
+# .fai, .dict and the aligner index itself (once) inside `index_dir`.
+reference:
+  fasta: /path/to/hg19.fa
+  index_dir: resources/reference
+  # bwa-mem2 is ~2x faster but building its hg19 index needs ~64 GB RAM.
+  # Use "bwa" if that is too much for your nodes.
+  aligner: bwa-mem2
+
+# Default panel BED files (Twist "probes" = baits, "targets" = targets)
+probes_bed: /path/to/probes.bed
+targets_bed: /path/to/targets.bed
+
+# Downsampling. Each depth X yields round(bait_territory * X / bases_per_pair)
+# read pairs (Twist convention: 2 x 150 bp = 300 bases per pair).
+# All depths are drawn from the same random draw, so smaller depths are
+# nested subsets of larger ones and the raw FASTQ is read only once.
+downsampling:
+  depths: [150, 20000]
+  bases_per_pair: 300
+  seed: 42
+
+# Depths at which the UMI duplex consensus branch is run
+consensus_depths: [20000]
+
+# UMI handling. Illumina BCL Convert writes the UMIs into the read name
+# (e.g. "...:1045:GNCCTCT+NCGTTGT"); fgbio converts them to RX "GNCCTCT-NCGTTGT".
+umi:
+  # read structures for FastqToBam; "+T +T" when UMIs are only in the read name
+  read_structures: "+T +T"
+  extract_umis_from_read_names: true
+  group_strategy: Paired        # Paired = duplex-aware grouping
+  group_edits: 1
+  group_min_map_q: 1
+
+consensus:
+  # CallDuplexConsensusReads
+  min_reads: "1"                 # "1" == 1 1 1 -> both strands required (duplex)
+  error_rate_pre_umi: 45
+  error_rate_post_umi: 30
+  min_input_base_quality: 20
+  # FilterConsensusReads
+  filter_min_reads: "1"
+  filter_min_base_quality: 30
+  filter_max_read_error_rate: 0.025
+  filter_max_base_error_rate: 0.1
+  filter_max_no_call_fraction: 0.2
+  # restrict CollectDuplexSeqMetrics to the target intervals (true/false)
+  duplex_metrics_on_targets: false
+
+hsmetrics:
+  coverage_cap: 100000
+  min_mapping_quality: 20
+  min_base_quality: 20
+
+# Per-rule compute settings. "threads" is capped by --cores, "mem_mb" is
+# used for the JVM heap (Java rules) and as a Snakemake resource.
+resources:
+  default:     {threads: 1,  mem_mb: 4000}
+  index:       {threads: 8,  mem_mb: 70000}
+  downsample:  {threads: 4,  mem_mb: 4000}
+  fastq_to_bam: {threads: 2, mem_mb: 4000}
+  align:       {threads: 16, mem_mb: 32000}
+  markdup:     {threads: 2,  mem_mb: 8000}
+  hsmetrics:   {threads: 1,  mem_mb: 8000}
+  group:       {threads: 4,  mem_mb: 16000}
+  consensus:   {threads: 8,  mem_mb: 16000}
+  report:      {threads: 1,  mem_mb: 2000}

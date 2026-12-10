@@ -1,0 +1,104 @@
+"""
+capture-qc: hybrid-capture QC with UMI duplex consensus.
+
+Produces a Twist-style QC workbook (HsMetrics at fixed downsampled depths,
+downsampling summary, duplex efficiency and duplex family sizes).
+"""
+import csv
+import hashlib
+import os
+from pathlib import Path
+
+from snakemake.utils import min_version
+
+min_version("8.0")
+
+
+configfile: str(Path(workflow.basedir).parent / "config" / "config.yaml")
+
+
+OUT = config.get("outdir", "results")
+REFDIR = config["reference"]["index_dir"]
+ALIGNER = config["reference"].get("aligner", "bwa-mem2")
+DEPTHS = sorted({int(d) for d in config["downsampling"]["depths"]}, reverse=True)
+CONS_DEPTHS = sorted({int(d) for d in config.get("consensus_depths", [])}, reverse=True)
+for _d in CONS_DEPTHS:
+    if _d not in DEPTHS:
+        raise ValueError(f"consensus depth {_d} is not listed in downsampling.depths")
+
+
+# --------------------------------------------------------------------------
+# Samples and panels
+# --------------------------------------------------------------------------
+def _panel_id(probes, targets):
+    stem = Path(probes).name
+    for ext in (".gz", ".bed", ".txt", ".interval_list"):
+        if stem.endswith(ext):
+            stem = stem[: -len(ext)]
+    h = hashlib.md5(f"{os.path.abspath(probes)}|{os.path.abspath(targets)}".encode()).hexdigest()[:6]
+    return f"{stem}_{h}"
+
+
+SAMPLES = {}
+PANELS = {}
+with open(config["samples"]) as fh:
+    rows = [r for r in csv.DictReader((l for l in fh if l.strip() and not l.startswith("#")), delimiter="\t")]
+for r in rows:
+    s = r["sample"].strip()
+    if s in SAMPLES:
+        raise ValueError(f"duplicate sample {s}")
+    probes = (r.get("probes_bed") or "").strip() or config["probes_bed"]
+    targets = (r.get("targets_bed") or "").strip() or config["targets_bed"]
+    pid = _panel_id(probes, targets)
+    PANELS[pid] = {"probes": probes, "targets": targets}
+    SAMPLES[s] = {"r1": r["fastq_1"].strip(), "r2": r["fastq_2"].strip(), "panel": pid}
+
+
+wildcard_constraints:
+    sample="|".join(map(lambda x: x.replace(".", r"\."), SAMPLES)) or "NONE",
+    depth=r"\d+",
+    panel=r"[^/]+",
+
+
+# --------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------
+def res(rule_name, key):
+    d = config["resources"].get("default", {})
+    return config["resources"].get(rule_name, {}).get(key, d.get(key, 1 if key == "threads" else 4000))
+
+
+def java_mem(rule_name):
+    """JVM heap: 85% of the rule's memory, in MB."""
+    return f"-Xmx{int(res(rule_name, 'mem_mb') * 0.85)}m"
+
+
+def keep(path):
+    """Final BAMs are kept only when output.keep_bams is true."""
+    return path if config.get("keep_bams", False) else temp(path)
+
+
+def panel_of(wc):
+    return SAMPLES[wc.sample]["panel"]
+
+
+GENOME = f"{REFDIR}/genome.fa"
+if ALIGNER == "bwa-mem2":
+    INDEX_FILES = [GENOME + ext for ext in (".0123", ".amb", ".ann", ".bwt.2bit.64", ".pac")]
+elif ALIGNER == "bwa":
+    INDEX_FILES = [GENOME + ext for ext in (".amb", ".ann", ".bwt", ".pac", ".sa")]
+else:
+    raise ValueError("reference.aligner must be 'bwa-mem2' or 'bwa'")
+
+
+include: "rules/reference.smk"
+include: "rules/downsample.smk"
+include: "rules/align.smk"
+include: "rules/metrics.smk"
+include: "rules/consensus.smk"
+include: "rules/report.smk"
+
+
+rule all:
+    input:
+        f"{OUT}/report/capture_qc_report.xlsx",
