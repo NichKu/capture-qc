@@ -52,16 +52,16 @@ If the GHCR package is private, either make it public in the package settings or
 
 ```bash
 # 1. get a config + sample sheet to edit
-singularity exec capture-qc.sif umiqc --init myrun/
+singularity exec -B "$PWD" capture-qc.sif umiqc --init myrun/
 #    edit myrun/config.yaml (reference.fasta, probes_bed, targets_bed, depths, resources)
 #    edit myrun/samples.tsv  (sample, fastq_1, fastq_2 [, probes_bed, targets_bed])
 
 # 2. run (all paths must be visible inside the container -> bind them)
-singularity exec -B /data,/refs capture-qc.sif \
+singularity exec -B "$PWD",/data,/refs capture-qc.sif \
     umiqc -c myrun/config.yaml -d myrun -j 16 -m 64
 
 # dry run
-singularity exec -B /data,/refs capture-qc.sif umiqc -c myrun/config.yaml -d myrun -n
+singularity exec -B "$PWD",/data,/refs capture-qc.sif umiqc -c myrun/config.yaml -d myrun -n
 ```
 
 * `-j/--cores` and `-m/--mem-gb` cap the total CPU and memory in use. Per-step threads and memory are set in the `resources:` section of the config.
