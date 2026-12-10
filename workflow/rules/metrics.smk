@@ -6,7 +6,7 @@ rule hsmetrics:
         bam=f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.{{kind}}.bam",
         ref=GENOME,
         fai=GENOME + ".fai",
-        dict=f"{REFDIR}/genome.dict",
+        dict=DICT,
         baits=lambda wc: f"{OUT}/panels/{panel_of(wc)}/baits.interval_list",
         targets=lambda wc: f"{OUT}/panels/{panel_of(wc)}/targets.interval_list",
     output:

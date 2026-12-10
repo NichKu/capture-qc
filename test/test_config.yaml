@@ -2,7 +2,6 @@ samples: samples.tsv
 outdir: results
 reference:
   fasta: data/ref.fa
-  index_dir: resources/reference
   aligner: bwa-mem2
 probes_bed: data/probes.bed
 targets_bed: data/targets.bed
@@ -12,7 +11,6 @@ consensus_depths: [2000]
 resources:
   default: {threads: 1, mem_mb: 1000}
   align: {threads: 2, mem_mb: 2000}
-  index: {threads: 1, mem_mb: 2000}
   group: {threads: 2, mem_mb: 2000}
   consensus: {threads: 2, mem_mb: 2000}
   markdup: {threads: 1, mem_mb: 2000}

@@ -32,7 +32,7 @@ rule align:
         ref=GENOME,
         idx=INDEX_FILES,
         fai=GENOME + ".fai",
-        dict=f"{REFDIR}/genome.dict",
+        dict=DICT,
     output:
         bam=temp(f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.aligned.bam"),
         bai=temp(f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.aligned.bam.bai"),

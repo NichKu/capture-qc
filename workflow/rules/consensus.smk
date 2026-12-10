@@ -84,7 +84,7 @@ rule align_filter_consensus:
         ref=GENOME,
         idx=INDEX_FILES,
         fai=GENOME + ".fai",
-        dict=f"{REFDIR}/genome.dict",
+        dict=DICT,
     output:
         bam=keep(f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.consensus.bam"),
         bai=keep(f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.consensus.bam.bai"),

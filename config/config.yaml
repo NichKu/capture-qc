@@ -14,14 +14,12 @@ outdir: results
 # Keep the final markdup / consensus BAMs (false = only metrics + report are kept)
 keep_bams: false
 
-# Reference genome (FASTA, plain or bgzipped). The pipeline builds the
-# .fai, .dict and the aligner index itself (once) inside `index_dir`.
+# Reference genome FASTA. The aligner index must already exist next to it
+# (run once: `bwa-mem2 index hg19.fa`). .fai and .dict are created if missing
+# (needs write access to the FASTA folder).
 reference:
   fasta: /path/to/hg19.fa
-  index_dir: resources/reference
-  # bwa-mem2 is ~2x faster but building its hg19 index needs ~64 GB RAM.
-  # Use "bwa" if that is too much for your nodes.
-  aligner: bwa-mem2
+  aligner: bwa-mem2          # or "bwa" (expects a `bwa index` instead)
 
 # Default panel BED files (Twist "probes" = baits, "targets" = targets)
 probes_bed: /path/to/probes.bed
@@ -73,7 +71,6 @@ hsmetrics:
 # used for the JVM heap (Java rules) and as a Snakemake resource.
 resources:
   default:     {threads: 1,  mem_mb: 4000}
-  index:       {threads: 1,  mem_mb: 70000}   # bwa-mem2/bwa index is single-threaded
   downsample:  {threads: 4,  mem_mb: 4000}
   fastq_to_bam: {threads: 2, mem_mb: 4000}
   align:       {threads: 16, mem_mb: 32000}

@@ -7,8 +7,10 @@ downsampling summary, duplex efficiency and duplex family sizes).
 import csv
 import hashlib
 import os
+import re
 from pathlib import Path
 
+from snakemake.exceptions import WorkflowError
 from snakemake.utils import min_version
 
 min_version("8.0")
@@ -18,7 +20,6 @@ configfile: str(Path(workflow.basedir).parent / "config" / "config.yaml")
 
 
 OUT = config.get("outdir", "results")
-REFDIR = config["reference"]["index_dir"]
 ALIGNER = config["reference"].get("aligner", "bwa-mem2")
 DEPTHS = sorted({int(d) for d in config["downsampling"]["depths"]}, reverse=True)
 CONS_DEPTHS = sorted({int(d) for d in config.get("consensus_depths", [])}, reverse=True)
@@ -82,13 +83,22 @@ def panel_of(wc):
     return SAMPLES[wc.sample]["panel"]
 
 
-GENOME = f"{REFDIR}/genome.fa"
+# Reference: the aligner index must already exist next to the FASTA
+# (e.g. `bwa-mem2 index hg19.fa`). .fai and .dict are created if missing.
+GENOME = config["reference"]["fasta"]
+DICT = re.sub(r"\.(fa|fasta|fna)(\.gz)?$", "", GENOME) + ".dict"
 if ALIGNER == "bwa-mem2":
     INDEX_FILES = [GENOME + ext for ext in (".0123", ".amb", ".ann", ".bwt.2bit.64", ".pac")]
 elif ALIGNER == "bwa":
     INDEX_FILES = [GENOME + ext for ext in (".amb", ".ann", ".bwt", ".pac", ".sa")]
 else:
     raise ValueError("reference.aligner must be 'bwa-mem2' or 'bwa'")
+_missing = [f for f in INDEX_FILES if not os.path.exists(f)]
+if _missing:
+    raise WorkflowError(
+        f"{ALIGNER} index not found next to {GENOME} (missing: {', '.join(_missing)}).\n"
+        f"Build it once with: {ALIGNER} index {GENOME}"
+    )
 
 
 include: "rules/reference.smk"

@@ -66,8 +66,8 @@ singularity exec -B /data,/refs capture-qc.sif umiqc -c myrun/config.yaml -d myr
 
 * `-j/--cores` and `-m/--mem-gb` cap the total CPU and memory in use. Per-step threads and memory are set in the `resources:` section of the config.
 * Extra Snakemake arguments go after `--`. For example, `-- --forceall` forces everything to rerun, and `-- --executor slurm` submits each step as a cluster job. The executor needs the plugin installed.
-* On the first run the pipeline links the reference into `reference.index_dir` and builds the `.fai`, the `.dict` and the aligner index there. Later runs reuse them. Point `index_dir` at a shared location so the index is built only once.
-* **Memory:** building the bwa-mem2 index for hg19 takes about 64 GB RAM, and aligning takes about 15 GB. Set `reference.aligner: bwa` if your nodes are smaller. It's slower but builds its index in about 5 GB.
+* **Reference index:** build it yourself once, before the first run: `singularity exec capture-qc.sif bwa-mem2 index hg19.fa` (about 1 hour and ~64 GB RAM, single-threaded). The pipeline stops with a clear message if the index is missing. It creates `hg19.fa.fai` and `hg19.dict` next to the FASTA if they don't exist yet.
+* **Memory:** aligning with bwa-mem2 takes about 15 GB. Set `reference.aligner: bwa` (with a `bwa index`) if your nodes are smaller.
 * Contig names in the BED files must match the reference. Twist BEDs use `chr1`, so use a UCSC-style hg19 rather than GRCh37 with `1`.
 
 ### On a Slurm cluster
@@ -79,7 +79,7 @@ SIF=/path/to/capture-qc.sif BINDS=/data,/refs \
     sbatch --cpus-per-task=16 --mem=64G slurm/run_capture_qc.sbatch myrun/config.yaml myrun
 ```
 
-The job passes its CPU and memory allocation to `umiqc`. Snakemake then runs as many steps in parallel as fit. For the first run, which builds the hg19 bwa-mem2 index, request about 80G.
+The job passes its CPU and memory allocation to `umiqc`. Snakemake then runs as many steps in parallel as fit.
 
 ### Several panels in one run
 

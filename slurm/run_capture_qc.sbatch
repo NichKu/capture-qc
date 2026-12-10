@@ -4,8 +4,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
 #SBATCH --output=capture-qc_%j.log
-# First run only (builds the hg19 bwa-mem2 index): use --mem=80G, or set
-# reference.aligner: bwa in the config to stay under ~16G.
+# The bwa-mem2 index must exist next to the FASTA (see README).
 #
 # Usage:  sbatch slurm/run_capture_qc.sbatch /path/to/myrun/config.yaml /path/to/myrun
 set -euo pipefail
