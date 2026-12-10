@@ -70,6 +70,17 @@ singularity exec -B /data,/refs capture-qc.sif umiqc -c myrun/config.yaml -d myr
 * **Memory:** building the bwa-mem2 index for hg19 takes about 64 GB RAM, and aligning takes about 15 GB. Set `reference.aligner: bwa` if your nodes are smaller. It's slower but builds its index in about 5 GB.
 * Contig names in the BED files must match the reference. Twist BEDs use `chr1`, so use a UCSC-style hg19 rather than GRCh37 with `1`.
 
+### On a Slurm cluster
+
+The simplest approach is to run the whole pipeline as a single Slurm job inside the container:
+
+```bash
+SIF=/path/to/capture-qc.sif BINDS=/data,/refs \
+    sbatch --cpus-per-task=16 --mem=64G slurm/run_capture_qc.sbatch myrun/config.yaml myrun
+```
+
+The job passes its CPU and memory allocation to `umiqc`. Snakemake then runs as many steps in parallel as fit. For the first run, which builds the hg19 bwa-mem2 index, request about 80G.
+
 ### Several panels in one run
 
 Add `probes_bed` and `targets_bed` columns to `samples.tsv`. Each sample is then downsampled against its own bait territory.
