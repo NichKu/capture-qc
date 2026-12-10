@@ -33,6 +33,7 @@ rule group_reads_by_umi:
 rule duplex_seq_metrics:
     input:
         bam=f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.grouped.bam",
+        baits=lambda wc: f"{OUT}/panels/{panel_of(wc)}/baits.interval_list",
         targets=lambda wc: f"{OUT}/panels/{panel_of(wc)}/targets.interval_list",
     output:
         fam=f"{OUT}/{{sample}}/{{depth}}x/metrics/{{sample}}.duplex_family_sizes.txt",
@@ -40,7 +41,8 @@ rule duplex_seq_metrics:
     params:
         jmem=java_mem("group"),
         prefix=f"{OUT}/{{sample}}/{{depth}}x/metrics/{{sample}}",
-        intervals=lambda wc, input: f"--intervals {input.targets}" if CONS.get("duplex_metrics_on_targets") else "",
+        intervals=lambda wc, input: {"baits": f"--intervals {input.baits}", "targets": f"--intervals {input.targets}"}.get(
+            str(CONS.get("duplex_metrics_intervals", "baits")).lower(), ""),
     resources:
         mem_mb=res("group", "mem_mb"),
     log:
@@ -96,6 +98,15 @@ rule align_filter_consensus:
         max_read_err=CONS.get("filter_max_read_error_rate", 0.025),
         max_base_err=CONS.get("filter_max_base_error_rate", 0.1),
         max_nocall=CONS.get("filter_max_no_call_fraction", 0.2),
+        filter_cmd=lambda wc, input: (
+            f"fgbio {java_mem('default')} --compression 0 FilterConsensusReads --input /dev/stdin --output /dev/stdout "
+            f"--ref {input.ref} --min-reads {CONS.get('filter_min_reads', '1')} "
+            f"--min-base-quality {CONS.get('filter_min_base_quality', 30)} "
+            f"--max-read-error-rate {CONS.get('filter_max_read_error_rate', 0.025)} "
+            f"--max-base-error-rate {CONS.get('filter_max_base_error_rate', 0.1)} "
+            f"--max-no-calls {CONS.get('filter_max_no_call_fraction', 0.2)}"
+            if CONS.get("filter", False) else "cat"
+        ),
     threads: res("consensus", "threads")
     resources:
         mem_mb=res("consensus", "mem_mb"),
@@ -107,10 +118,7 @@ rule align_filter_consensus:
           | {params.aligner} mem -t {threads} -p -K 150000000 -Y {input.ref} - \
           | fgbio {params.jmem} --compression 0 ZipperBams --unmapped {input.ubam} --ref {input.ref} \
               --tags-to-reverse Consensus --tags-to-revcomp Consensus \
-          | fgbio {params.jmem} --compression 0 FilterConsensusReads --input /dev/stdin --output /dev/stdout \
-              --ref {input.ref} --min-reads {params.min_reads} --min-base-quality {params.minq} \
-              --max-read-error-rate {params.max_read_err} --max-base-error-rate {params.max_base_err} \
-              --max-no-calls {params.max_nocall} \
+          | {params.filter_cmd} \
           | samtools sort -@ {threads} -m 1G -T {output.bam}.tmp --write-index -o {output.bam}##idx##{output.bai} -
         ) 2> {log}
         """

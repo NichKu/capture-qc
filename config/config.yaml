@@ -53,14 +53,17 @@ consensus:
   error_rate_pre_umi: 45
   error_rate_post_umi: 30
   min_input_base_quality: 20
-  # FilterConsensusReads
+  # FilterConsensusReads. Off by default: Twist's dx_consensus numbers match
+  # unfiltered consensus reads. Turn on for variant-calling-grade consensus.
+  filter: false
   filter_min_reads: "1"
   filter_min_base_quality: 30
   filter_max_read_error_rate: 0.025
   filter_max_base_error_rate: 0.1
   filter_max_no_call_fraction: 0.2
-  # restrict CollectDuplexSeqMetrics to the target intervals (true/false)
-  duplex_metrics_on_targets: false
+  # intervals for CollectDuplexSeqMetrics (family sizes): baits | targets | none
+  # "baits" matches the Twist family-size table
+  duplex_metrics_intervals: baits
 
 hsmetrics:
   coverage_cap: 100000

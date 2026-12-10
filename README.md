@@ -10,8 +10,8 @@ FASTQ R1/R2 (UMIs in read name, e.g. ...:1045:GNCCTCT+NCGTTGT)
   ├─► 150x   : FastqToBam(RX) → bwa-mem2 → ZipperBams → MarkDuplicates → CollectHsMetrics
   └─► 20000x : same as above, plus
                GroupReadsByUmi (Paired) → CallDuplexConsensusReads → re-align
-               → FilterConsensusReads → CollectHsMetrics
-               CollectDuplexSeqMetrics (family sizes)
+               → [FilterConsensusReads, optional] → CollectHsMetrics
+               CollectDuplexSeqMetrics (family sizes, on baits)
   report: capture_qc_report.xlsx + flat TSVs
 ```
 
@@ -93,7 +93,8 @@ Add `probes_bed` and `targets_bed` columns to `samples.tsv`. Each sample is then
 | `consensus_depths` | `[20000]` | depths at which the UMI duplex branch runs |
 | `downsampling.seed` | `42` | reproducible subsampling |
 | `consensus.min_reads` | `"1"` (= 1 1 1) | duplex consensus needs at least 1 read on each strand |
-| `consensus.filter_*` | see file | FilterConsensusReads thresholds |
+| `consensus.filter` | `false` | run FilterConsensusReads (off = matches Twist dx_consensus) |
+| `consensus.duplex_metrics_intervals` | `baits` | family sizes counted on baits / targets / none |
 | `keep_bams` | `false` | keep the final markdup/consensus BAMs |
 
 ## Outputs

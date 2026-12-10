@@ -213,13 +213,13 @@ def main():
         ["Sheet", "Content"],
         ["<depth>x", "Picard CollectHsMetrics after downsampling to round(bait_territory * depth / bases_per_pair) read pairs. "
                      "'.markdup' = standard alignment + Picard MarkDuplicates (UMIs ignored); "
-                     "'_dx_consensus' = fgbio duplex consensus reads (re-aligned and filtered)."],
+                     "'_dx_consensus' = fgbio duplex consensus reads (re-aligned; FilterConsensusReads only if consensus.filter is true)."],
         ["Downsampling", "Raw read counts vs. wanted/actual downsampled read pairs; pass = enough raw reads available."],
         ["Duplex Efficiency", "Approximation (Twist's exact algorithm is not public): "
                               "UNFILTERED = 100 * consensus reads / raw reads at that depth; "
                               "FILTERED = UNFILTERED * PCT_SELECTED_BASES(consensus) / PCT_SELECTED_BASES(raw), "
                               "i.e. the same ratio restricted to on/near-bait bases."],
-        ["Family sizes", "fgbio CollectDuplexSeqMetrics duplex family sizes (AB/BA strand read counts per molecule). "
+        ["Family sizes", "fgbio CollectDuplexSeqMetrics duplex family sizes (AB/BA strand read counts per molecule), families overlapping the bait intervals by default. "
                          "single_strand_fraction = fraction of families with ba_size = 0."],
         ["Off target", "Not produced: Twist's specific/non-specific off-target split uses an in-house algorithm."],
     ]
