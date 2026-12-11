@@ -96,13 +96,25 @@ def main():
     p1, in1 = open_reader(a.r1, t)
     p2, in2 = open_reader(a.r2, t)
     rl1, rl2 = in1.readline, in2.readline
+    skipped = [0] * len(order)  # malformed pairs skipped, per depth (largest first)
     for idx in range(last + 1):
-        rec1 = rl1() + rl1() + rl1() + rl1()
-        rec2 = rl2() + rl2() + rl2() + rl2()
+        h1, s1, p1_, q1 = rl1(), rl1(), rl1(), rl1()
+        h2, s2, p2_, q2 = rl2(), rl2(), rl2(), rl2()
         lv = level[idx]
         if lv:
-            if idx < 1000 and name_of(rec1) != name_of(rec2):
-                sys.exit(f"read names differ between R1 and R2 at record {idx}")
+            if not (h1.startswith(b"@") and h2.startswith(b"@") and p1_.startswith(b"+") and p2_.startswith(b"+")):
+                sys.exit(f"FASTQ out of sync / corrupt at record {idx + 1}: {h1[:80]!r} / {h2[:80]!r}")
+            if idx < 1000 and name_of(h1) != name_of(h2):
+                sys.exit(f"read names differ between R1 and R2 at record {idx + 1}")
+            if len(s1) != len(q1) or len(s2) != len(q2):
+                # sequence and quality lengths differ: malformed record, skip the pair
+                print(f"WARNING: skipping malformed pair at record {idx + 1}: {h1.split()[0].decode(errors='replace')} "
+                      f"(R1 seq/qual {len(s1) - 1}/{len(q1) - 1}, R2 seq/qual {len(s2) - 1}/{len(q2) - 1})",
+                      file=sys.stderr)
+                for j in range(lv):
+                    skipped[j] += 1
+                continue
+            rec1, rec2 = h1 + s1 + p1_ + q1, h2 + s2 + p2_ + q2
             for j in range(lv):
                 writers[j][0].stdin.write(rec1)
                 writers[j][2].stdin.write(rec2)
@@ -120,15 +132,16 @@ def main():
     cols = ["sample_name", "depth", "bait_territory",
             "r1_reads_raw", "r1_ds_reads_actual", "r1_ds_reads_wanted", "r1_ds_reads_pass",
             "r2_reads_raw", "r2_ds_reads_actual", "r2_ds_reads_wanted", "r2_ds_reads_pass",
-            "raw_to_wanted_ratio"]
+            "raw_to_wanted_ratio", "malformed_pairs_skipped"]
     with open(a.tsv, "w") as out:
         out.write("\t".join(cols) + "\n")
-        for i in order:
+        for j, i in enumerate(order):
             ok = str(actual[i] == wanted[i])
             ratio = n / wanted[i] if wanted[i] else float("nan")
+            got = actual[i] - skipped[j]
             row = [a.sample, a.depths[i], territory,
-                   n, actual[i], wanted[i], ok,
-                   n, actual[i], wanted[i], ok, ratio]
+                   n, got, wanted[i], ok,
+                   n, got, wanted[i], ok, ratio, skipped[j]]
             out.write("\t".join(map(str, row)) + "\n")
 
 
