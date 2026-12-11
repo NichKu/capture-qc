@@ -70,13 +70,16 @@ hsmetrics:
   min_mapping_quality: 20
   min_base_quality: 20
 
-# Per-rule compute settings. "threads" is capped by --cores, "mem_mb" is
-# used for the JVM heap (Java rules) and as a Snakemake resource.
+# Per-rule compute settings. "threads" is capped by --cores. "mem_mb" is what
+# Snakemake reserves for one job of that step (steps only run in parallel while
+# their mem_mb fits into --mem-gb); Java heaps and sort buffers are derived from it.
+# align: bwa-mem2 holds the hg19 index (~20 GB) in memory; it is also used for
+# re-aligning the consensus reads.
 resources:
   default:     {threads: 1,  mem_mb: 4000}
   downsample:  {threads: 4,  mem_mb: 4000}
   fastq_to_bam: {threads: 2, mem_mb: 4000}
-  align:       {threads: 16, mem_mb: 32000}
+  align:       {threads: 16, mem_mb: 36000}
   markdup:     {threads: 2,  mem_mb: 8000}
   hsmetrics:   {threads: 1,  mem_mb: 8000}
   group:       {threads: 4,  mem_mb: 16000}

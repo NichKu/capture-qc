@@ -69,9 +69,19 @@ def res(rule_name, key):
     return config["resources"].get(rule_name, {}).get(key, d.get(key, 1 if key == "threads" else 4000))
 
 
-def java_mem(rule_name):
-    """JVM heap: 85% of the rule's memory, in MB."""
-    return f"-Xmx{int(res(rule_name, 'mem_mb') * 0.85)}m"
+def java_mem(rule_name, fraction=0.7):
+    """JVM heap as a fraction of the rule's memory (the rest is JVM overhead
+    and any other program in the same pipe)."""
+    return f"-Xmx{int(res(rule_name, 'mem_mb') * fraction)}m"
+
+
+def sort_mem(rule_name):
+    """samtools sort -m per thread: the whole sort uses at most ~20% of the
+    rule's memory (max 4 GB), however many threads it gets."""
+    def _f(wildcards, threads):
+        budget = min(4000, int(res(rule_name, "mem_mb") * 0.2))
+        return f"{max(128, budget // max(1, threads))}M"
+    return _f
 
 
 def keep(path):

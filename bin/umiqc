@@ -46,7 +46,8 @@ CONFIG="$(readlink -f "$CONFIG")"
 
 ARGS=(--snakefile "$WF_DIR/workflow/Snakefile" --configfile "$CONFIG" --directory "$WORKDIR"
       --cores "$CORES" --rerun-incomplete --printshellcmds --keep-going)
-[[ -n "$MEM" ]] && ARGS+=(--resources "mem_mb=$((MEM * 1024))")
+# schedule against 90% of the budget: JVMs and pipes use a bit more than declared
+[[ -n "$MEM" ]] && ARGS+=(--resources "mem_mb=$((MEM * 1024 * 9 / 10))")
 [[ -n "$DRY" ]] && ARGS+=("$DRY")
 
 exec snakemake "${ARGS[@]}" "${EXTRA[@]}"

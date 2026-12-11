@@ -38,7 +38,8 @@ rule align:
         bai=temp(f"{OUT}/{{sample}}/{{depth}}x/bam/{{sample}}.aligned.bam.bai"),
     params:
         aligner=ALIGNER,
-        jmem=java_mem("default"),
+        jmem="-Xmx3g",
+        sortmem=sort_mem("align"),
     threads: res("align", "threads")
     resources:
         mem_mb=res("align", "mem_mb"),
@@ -49,7 +50,7 @@ rule align:
         (samtools fastq {input.ubam} \
           | {params.aligner} mem -t {threads} -p -K 150000000 -Y {input.ref} - \
           | fgbio {params.jmem} --compression 0 ZipperBams --unmapped {input.ubam} --ref {input.ref} \
-          | samtools sort -@ {threads} -m 1G -T {output.bam}.tmp --write-index -o {output.bam}##idx##{output.bai} -
+          | samtools sort -@ {threads} -m {params.sortmem} -T {output.bam}.tmp --write-index -o {output.bam}##idx##{output.bai} -
         ) 2> {log}
         """
 
